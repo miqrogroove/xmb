@@ -72,7 +72,7 @@
  <a href="<?= $full_url ?>search.php?srchuname=<?= $encodename ?>&amp;searchsubmit=a&amp;f=all&amp;srchfrom=0" title="<?= $lang['altfindposts'] ?>"><img <?= $find_src ?> border="0" alt="<?= $lang['altfindposts'] ?>" /></a>
 <?php   } ?>
 <?php   if (! empty($u2u_src)) { ?>
- <a href="<?= $full_url ?>u2u.php?action=send&amp;username=<?= $encodename ?>" onclick="Popup(this.href, 'Window', 700, 500); return false;" title="<?= $lang['altu2umember'] ?>"><img <?= $find_src ?> border="0" alt="<?= $lang['altu2umember'] ?>" /></a>
+ <a href="<?= $full_url ?>u2u.php?action=send&amp;username=<?= $encodename ?>" onclick="Popup(this.href, 'Window', 700, 500); return false;" title="<?= $lang['altu2umember'] ?>"><img <?= $u2u_src ?> border="0" alt="<?= $lang['altu2umember'] ?>" /></a>
 <?php   } ?>
 <?php } ?>
 </td>

@@ -5,9 +5,11 @@
 <td class="post" align="right" valign="bottom">
 <?php if (! empty($newtopic_src)) { ?>
  <a href="<?= $full_url ?>post.php?action=newthread&amp;fid=<?= $fid ?>" title="<?= $lang['altpostnewthread'] ?>"><img <?= $newtopic_src ?> border="0" alt="<?= $lang['altpostnewthread'] ?>" /></a>
-<?php } if (! empty($poll_src)) { ?>
+<?php } ?>
+<?php if (! empty($poll_src)) { ?>
  <a href="<?= $full_url ?>post.php?action=newthread&amp;fid=<?= $fid ?>&amp;poll=yes" title="<?= $lang['textpoll'] ?>"><img <?= $poll_src ?> border="0" alt="<?= $lang['textpoll'] ?>" /></a>
-<?php } if (! empty($reply_src)) { ?>
+<?php } ?>
+<?php if (! empty($reply_src)) { ?>
  <a href="<?= $full_url ?>post.php?action=reply&amp;tid=<?= $tid ?>" title="<?= $lang['textpostreply'] ?>"><img <?= $reply_src ?> border="0" alt="<?= $lang['textpostreply'] ?>" /></a>
 <?php } ?>
 </td>
@@ -33,9 +35,11 @@
 <td class="post" align="right" style="padding-top: 3px">
 <?php if (! empty($newtopic_src)) { ?>
  <a href="<?= $full_url ?>post.php?action=newthread&amp;fid=<?= $fid ?>" title="<?= $lang['altpostnewthread'] ?>"><img <?= $newtopic_src ?> border="0" alt="<?= $lang['altpostnewthread'] ?>" /></a>
-<?php } if (! empty($poll_src)) { ?>
+<?php } ?>
+<?php if (! empty($poll_src)) { ?>
  <a href="<?= $full_url ?>post.php?action=newthread&amp;fid=<?= $fid ?>&amp;poll=yes" title="<?= $lang['textpoll'] ?>"><img <?= $poll_src ?> border="0" alt="<?= $lang['textpoll'] ?>" /></a>
-<?php } if (! empty($reply_src)) { ?>
+<?php } ?>
+<?php if (! empty($reply_src)) { ?>
  <a href="<?= $full_url ?>post.php?action=reply&amp;tid=<?= $tid ?>" title="<?= $lang['textpostreply'] ?>"><img <?= $reply_src ?> border="0" alt="<?= $lang['textpostreply'] ?>" /></a>
 <?php } ?>
 </td>
