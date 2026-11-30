@@ -1,1 +1,0 @@
-<a href="<?= $full_url ?>topicadmin.php?action=getip&amp;fid=<?= $fid ?>&amp;tid=<?= $tid ?>&amp;pid=<?= $pid ?>" title="<?= $lang['altgetip'] ?>"><img src="<?= $full_url ?><?= $THEME['imgdir'] ?>/ip.gif" border="0" alt="<?= $lang['altgetip'] ?>" /></a>

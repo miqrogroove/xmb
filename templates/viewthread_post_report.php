@@ -1,1 +1,0 @@
-<a href="<?= $full_url ?>vtmisc.php?action=report&amp;fid=<?= $fid ?>&amp;tid=<?= $tid ?>&amp;pid=<?= $pid ?>" title="<?= $lang['altreportpost'] ?>"><img src="<?= $full_url ?><?= $THEME['imgdir'] ?>/report.gif" border="0" alt="<?= $lang['altreportpost'] ?>" /></a>

@@ -149,38 +149,28 @@ class ThreadRender
         $template->subject = wordwrap($template->linktitle, 150, '<br />', true) . '<br />';
         $template->tid = $post['tid'];
 
-        if (X_ADMIN) {
-            $template->ip = $template->process('viewthread_post_ip.php');
-        } else {
-            $template->ip = '';
+        if (! X_ADMIN) {
+            $template->ip_src = '';
         }
 
         // Is reporting enabled for the viewing user?
         if (X_MEMBER && $post['author'] !== $this->vars->xmbuser && $this->vars->settings['reportpost'] == 'on') {
             // Is the viewing user quarantined?
             if ('on' == $this->vars->settings['quarantine_new_users'] && (0 == (int) $this->vars->self['postnum'] || 'yes' == $this->vars->self['waiting_for_mod']) && ! X_STAFF) {
-                $template->reportlink = '';
-            } else {
-                $template->reportlink = $template->process('viewthread_post_report.php');
+                $template->report_src = '';
             }
         } else {
-            $template->reportlink = '';
+            $template->report_src = '';
         }
-
-        $template->edit = $template->process('viewthread_post_edit.php');
-        $template->repquote = $template->process('viewthread_post_repquote.php');
 
 
         if ($post['author'] != 'Anonymous' && $post['username'] && ('off' == $this->vars->settings['hide_banned'] || $post['status'] != 'Banned')) {
-            $prepTemplate->encodename = recodeOut($post['author']);
-            $prepTemplate->profileURL = $full_url . 'member.php?action=viewpro&amp;member=' . $prepTemplate->encodename;
-            $template->profilelink = "<a href='" . $prepTemplate->profileURL . "'>{$post['author']}</a>";
-            $template->profile = $prepTemplate->process('viewthread_post_profile.php');
+            $template->encodename = recodeOut($post['author']);
+            $template->profileURL = $full_url . 'member.php?action=viewpro&amp;member=' . $template->encodename;
+            $template->profilelink = "<a href='" . $template->profileURL . "'>{$post['author']}</a>";
 
             if (X_GUEST && $this->vars->settings['captcha_status'] == 'on' && $this->vars->settings['captcha_search_status'] == 'on') {
-                $template->search = '';
-            } else {
-                $template->search = $prepTemplate->process('viewthread_post_search.php');
+                $template->search_src = '';
             }
 
             $rank = $this->ranks->find($post['status'], (int) $post['postnum']);
@@ -188,17 +178,10 @@ class ThreadRender
             $template->showtitle = ($post['customstatus'] != '') ? rawHTML($post['customstatus']) . '<br />' : rawHTML($rank['title']) . '<br />';
             $template->stars = str_repeat("<img src='" . $full_url . $this->vars->theme['imgdir'] . "/star.gif' alt='*' border='0' />", (int) $rank['stars']) . '<br />';
 
-            $prepTemplate->url = format_member_site($post['site']);
-            if ($prepTemplate->url == '') {
-                $template->site = '';
-            } else {
-                $template->site = $prepTemplate->process('viewthread_post_site.php');
-            }
+            $template->memberSiteURL = format_member_site($post['site']);
 
             if (X_GUEST) {
-                $template->u2u = '';
-            } else {
-                $template->u2u = $prepTemplate->process('viewthread_post_u2u.php');
+                $template->u2u_src = '';
             }
 
             // $rankAvatar is the avatar configured in rank settings.  $avatar is the user's avatar, pulled from the posts-join-members query.
@@ -240,15 +223,18 @@ class ThreadRender
         } else {
             $template->author = ($post['author'] == 'Anonymous') ? $this->vars->lang['textanonymous'] : $post['author'];
             $template->avatar = '';
+            $template->encodename = '';
+            $template->ip_src = '';
             $template->location = '';
+            $template->memberSiteURL = '';
             $template->mood = '';
             $template->postnum = $this->vars->lang['not_applicable_abbr'];
-            $template->profile = '';
             $template->profilelink = $template->author;
+            $template->profileURL = '';
             $template->rankAvatar = '';
+            $template->report_src = '';
             $template->search = '';
             $template->showtitle = $this->vars->lang['textunregistered'] . '<br />';
-            $template->site = '';
             $template->stars = '';
             $template->tharegdate = $this->vars->lang['not_applicable_abbr'];
             $template->u2u = '';

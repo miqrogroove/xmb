@@ -168,6 +168,9 @@ class ThemeManager
         // Legacy variable names
         $this->vars->theme['font1'] = $this->vars->theme['font-smaller-1'];
         $this->vars->theme['font3'] = $this->vars->theme['font-larger-2'];
+
+        // Cached list of file names.
+        $this->vars->theme['file_list'] = $this->getFileList();
     }
 
     /**
@@ -205,30 +208,32 @@ class ThemeManager
      *
      * @since 1.12.00
      */
-    public function makeImgSrc(string $name, array $fileList): string
+    public function makeImgSrc(string $name): string
     {
-        $resources = $this->getResourcesFromFileList($name, $fileList);
-        $parts = [];
+        $resources = $this->getResourcesFromFileList($name, $this->vars->theme['file_list']);
+        $baseSearch = $name . '.';
+        $hidpiSearch = $name . '-';
+        $attributes = [];
         $srcset = [];
         foreach ($resources as $filename) {
-            if (str_starts_with($filename, $name . '.')) {
-                $parts[] = 'src="' . $this->vars->full_url . $this->vars->theme['imgdir'] . '/' . $filename . '"';
-            } elseif (str_starts_with($filename, $name . '-')) {
+            if (str_starts_with($filename, $baseSearch)) {
+                $attributes[] = 'src="' . $this->vars->full_url . $this->vars->theme['imgdir'] . '/' . rawurlencode($filename) . '"';
+            } elseif (str_starts_with($filename, $hidpiSearch)) {
                 // Find the x-descriptor.
-                $pos = strlen($name) + 1; // Advance past the '-'.
+                $pos = strlen($hidpiSearch);
                 $endpos = strpos($filename, 'x.', $pos);
                 if ($endpos !== false) {
                     $xValue = (float) substr($filename, $pos, $endpos - $pos);
                     if ($xValue > 1) {
-                        $srcset[] = $this->vars->full_url . $this->vars->theme['imgdir'] . '/' . $filename . ' ' . $xValue . 'x';
+                        $srcset[] = $this->vars->full_url . $this->vars->theme['imgdir'] . '/' . rawurlencode($filename) . ' ' . $xValue . 'x';
                     }
                 }
             }
         }
         if (! empty($srcset)) {
-            $parts[] = 'srcset="' . implode(' ', $srcset) . '"';
+            $attributes[] = 'srcset="' . implode(' ', $srcset) . '"';
         };
-        return implode(' ', $parts);
+        return implode(' ', $attributes);
     }
 
     /**
