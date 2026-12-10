@@ -1696,7 +1696,7 @@ class Core
             if (X_GUEST) {
                 $this->redirect($this->vars->full_url . 'misc.php?action=login', timeout: 0);
             } else {
-                $this->error($this->lang['privforummsg']);
+                $this->error($this->vars->lang['privforummsg']);
             }
         }
 
