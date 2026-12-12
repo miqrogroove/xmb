@@ -147,6 +147,10 @@ $db->free_result($query);
 
 // Get most popular forum
 if (strlen($fids) == 0) {
+    $pop = [
+        'posts' => '0',
+        'threads' => '0',
+    ];
     $popforum = $lang['textnoforumsexist'];
 } else {
     $query = $db->query("SELECT posts, threads, fid, name FROM ".X_PREFIX."forums WHERE $restrict AND (type='sub' OR type='forum') AND status='on' ORDER BY posts DESC LIMIT 0, 1");

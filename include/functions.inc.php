@@ -2299,19 +2299,16 @@ function checkForumPermissions($forum, $user_status_in=FALSE) {
         }
     }
 
-    // 3. Check Forum Userlist
-    if ($user_status_in === FALSE) {
-        $userlist = $forum['userlist'];
-
-        if (modcheck($self['username'], $forum['moderator'], FALSE) == "Moderator") {
+    // 3. Check Forum Userlist and Forum Moderators List
+    if ($user_status_in === FALSE && ! X_GUEST) {
+        $canSuperModeratorUseEveryForum = false; // Because: We're not checking the user rank here, only the usernames specific to the forum.
+        if (modcheck($self['username'], $forum['moderator'], $canSuperModeratorUseEveryForum) == "Moderator") {
             $ret[X_PERMS_USERLIST] = TRUE;
-            $ret[X_PERMS_VIEW] = TRUE;
-        } elseif (!X_GUEST) {
-            $users = explode(',', $userlist);
+        } else {
+            $users = explode(',', $forum['userlist']);
             foreach($users as $user) {
                 if ( strtolower(trim($user)) === strtolower($self['username']) ) {
                     $ret[X_PERMS_USERLIST] = TRUE;
-                    $ret[X_PERMS_VIEW] = TRUE;
                     break;
                 }
             }
@@ -2354,6 +2351,36 @@ function checkForumPermissions($forum, $user_status_in=FALSE) {
 function getOneForumPerm($forum, $bitfield) {
     $pp = explode(',', $forum['postperm']);
     return $pp[$bitfield];
+}
+
+/**
+ * Determines if the current user is authorized to read threads in a specific forum.
+ *
+ * Serves to reduce code duplication and to encourage checks of cached forum data.
+ * Treats group records as non-readable, because they should not have any threads.
+ *
+ * @since 1.9.12.12
+ */
+function isForumReadable(int $fid): bool {
+    $forum = getForum($fid);
+    if (false === $forum || ($forum['type'] != 'forum' && $forum['type'] != 'sub') || $forum['status'] != 'on') {
+        return false;
+    }
+
+    $perms = checkForumPermissions($forum);
+    if (! $perms[X_PERMS_VIEW] || ! $perms[X_PERMS_PASSWORD]) {
+        return false;
+    }
+
+    if ($forum['type'] == 'sub') {
+        $fup = getForum($forum['fup']);
+        $fupPerms = checkForumPermissions($fup);
+        if (! $fupPerms[X_PERMS_VIEW] || ! $fupPerms[X_PERMS_PASSWORD]) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 function handlePasswordDialog($fid) {

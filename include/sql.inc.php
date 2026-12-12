@@ -810,6 +810,27 @@ function addPost(array &$values, bool $quarantine = false, bool $qthread = false
 /**
  * SQL command
  *
+ * @since 1.9.12.12
+ */
+function getPostByID(int $pid, bool $quarantine = false): array {
+    global $db;
+
+    $table = $quarantine ? X_PREFIX.'hold_posts' : X_PREFIX.'posts';
+
+    $result = $db->query("SELECT * FROM $table WHERE pid = $pid");
+    if ($db->num_rows($result) == 1) {
+        $post = $db->fetch_array($result);
+    } else {
+        $post = [];
+    }
+    $db->free_result($result);
+
+    return $post;
+}
+
+/**
+ * SQL command
+ *
  * @since 1.9.12
  */
 function savePostBody(int $pid, string $body, bool $quarantine = false) {

@@ -166,15 +166,19 @@ class admin {
             if ( '0' === $restriction['case_sensitivity'] ) {
                 $t_username = strtolower($userto);
                 $restriction['name'] = strtolower($restriction['name']);
+            } else {
+                $t_username = $userto;
             }
 
             if ( '1' === $restriction['partial'] ) {
                 if (strpos($t_username, $restriction['name']) !== false) {
                     $nameokay = false;
+                    break;
                 }
             } else {
                 if ( $t_username === $restriction['name'] ) {
                     $nameokay = false;
+                    break;
                 }
             }
         }

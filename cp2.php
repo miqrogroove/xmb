@@ -2441,7 +2441,7 @@ if ($action == "modlog") {
 
         $first = 1;
         if ($page > $first) {
-            $firstpage = '<a href="./cp2.php?action=mod&amp;page='.$first.'">&nbsp;&laquo;&laquo;</a>';
+            $firstpage = '<a href="./cp2.php?action=modlog&amp;page='.$first.'">&nbsp;&laquo;&laquo;</a>';
         } else {
             $firstpage = '';
         }

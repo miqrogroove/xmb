@@ -59,6 +59,9 @@ loadtemplates(
 
 if (count($tids) == 1) {
     $query = $db->query("SELECT * FROM ".X_PREFIX."threads WHERE tid={$tids[0]}");
+    if ($db->num_rows($query) == 0) {
+        message($lang['textnoforum']);
+    }
     $thread = $db->fetch_array($query);
     $db->free_result($query);
     $threadname = rawHTMLsubject(stripslashes($thread['subject']));
@@ -306,13 +309,11 @@ switch($action) {
             request_secure('Thread Admin Options/Move', (string) min($tids));
             $moveto = formInt('moveto');
             $type = postedVar('type');
-
-            $movetorow = getForum($moveto);
-            if ($movetorow === FALSE) {
-                error($lang['textnoforum'], FALSE);
+            if (! statuscheck($moveto)) {
+                message($lang['textnoforum'], FALSE);
             }
-            if ($movetorow['type'] == 'group' || $moveto == $fid) {
-                error($lang['errormovingthreads'], FALSE);
+            if ($moveto == $fid) {
+                message($lang['errormovingthreads'], FALSE);
             }
 
             //Perform sanity checks on all redirects
@@ -351,6 +352,7 @@ switch($action) {
                 if ($forums['type'] == 'sub') {
                     updateforumcount($fup['fid']);
                 }
+                $movetorow = getForum($moveto);
                 if ($movetorow['type'] == 'sub') {
                     $doupdate = TRUE;
                     if (isset($fup['fid'])) {
@@ -413,7 +415,14 @@ switch($action) {
         break;
 
     case 'getip':
-        $useip = \XMB\SQL\getIPFromPost($pid);
+        $post = \XMB\SQL\getPostByID($pid);
+        if (empty($post)) {
+            message($lang['generic_missing'], false);
+        }
+        if (! isForumReadable((int) $post['fid'])) {
+            message($lang['privforummsg'], false);
+        }
+        $useip = $post['useip'];
         if ($useip === '') {
             $address = $lang['textnone'];
             $name = $lang['textnone'];
@@ -563,10 +572,10 @@ switch($action) {
                 eval('$posts .= "'.template('topicadmin_split_row').'";');
             }
             $db->free_result($query);
-            $template = template_secure('topicadmin_split', 'Thread Admin Options/Split', (string) min($tids), X_NONCE_AYS_EXP);
+            $template = template_secure('topicadmin_split', 'Thread Admin Options/Split', (string) $tid, X_NONCE_AYS_EXP);
             eval('echo "'.$template.'";');
         } else {
-            request_secure('Thread Admin Options/Split', (string) min($tids));
+            request_secure('Thread Admin Options/Split', (string) $tid);
             $subject = addslashes(postedVar('subject', 'javascript', TRUE, TRUE, TRUE));  // Subjects are historically double-quoted
             if ($subject == '') {
                 error($lang['textnosubject'], false);
@@ -617,10 +626,10 @@ switch($action) {
     case 'merge':
         $tid = $tids[0];
         if (noSubmit('mergesubmit')) {
-            $template = template_secure('topicadmin_merge', 'Thread Admin Options/Merge', (string) min($tids), X_NONCE_AYS_EXP);
+            $template = template_secure('topicadmin_merge', 'Thread Admin Options/Merge', (string) $tid, X_NONCE_AYS_EXP);
             eval('echo "'.$template.'";');
         } else {
-            request_secure('Thread Admin Options/Merge', (string) min($tids));
+            request_secure('Thread Admin Options/Merge', (string) $tid);
             if ($othertid == 0) {
                 error($lang['invalidtid'], false);
             } else if ($tid == $othertid) {
@@ -637,6 +646,9 @@ switch($action) {
             $db->free_result($queryadd1);
             $replyadd = intval($otherthread['replies']) + 1;
             $otherfid = $otherthread['fid'];
+            if (! statuscheck($otherfid)) {
+                message($lang['notpermitted'], false);
+            }
 
             $db->query("UPDATE ".X_PREFIX."posts SET tid=$tid, fid='$fid' WHERE tid='$othertid'");
 
@@ -738,10 +750,10 @@ switch($action) {
                 }
                 $db->free_result($query);
             }
-            $template = template_secure('topicadmin_threadprune', 'Thread Admin Options/Prune', (string) min($tids), X_NONCE_AYS_EXP);
+            $template = template_secure('topicadmin_threadprune', 'Thread Admin Options/Prune', (string) $tid, X_NONCE_AYS_EXP);
             eval('echo "'.$template.'";');
         } else {
-            request_secure('Thread Admin Options/Prune', (string) min($tids));
+            request_secure('Thread Admin Options/Prune', (string) $tid);
             $postcount = (int) $db->result($db->query("SELECT COUNT(*) FROM ".X_PREFIX."posts WHERE tid=$tid"), 0);
             $delcount = 0;
             foreach($_POST as $key=>$val) {
@@ -900,10 +912,11 @@ eval('echo "'.template('footer').'";');
 function statuscheck($fid) {
     global $self;
 
-    $forum = getForum($fid);
-    if ($forum === FALSE) {
-        return FALSE;
+    if (! isForumReadable($fid)) {
+        return false;
     }
+
+    $forum = getForum($fid);
 
     return (modcheck($self['username'], $forum['moderator']) == 'Moderator');
 }
