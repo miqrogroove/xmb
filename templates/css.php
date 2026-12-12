@@ -1,10 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace XMB;
+
+?>
 /* XMB Stylesheet */
 body {
     scrollbar-arrow-color: <?= $THEME['header'] ?>;
     scrollbar-base-color: <?= $THEME['altbg1'] ?>;
     text-align: left;
     <?= $THEME['bgcode'], "\n" ?>
-    font-family: <?= $THEME['font'] ?>;
+    font-family: <?= rawHTML($THEME['font']) ?>;
     font-size: <?= $THEME['fontsize'] ?>;
 }
 
@@ -433,4 +440,8 @@ table.fdetails {
 
 table.admin-panel {
     text-size-adjust: none;
+}
+
+.sqlBlock {
+    overflow-wrap: anywhere;
 }

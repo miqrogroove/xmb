@@ -903,6 +903,29 @@ class SQL
     }
 
     /**
+     * Determine if the thread IDs correspond to the forum ID.
+     *
+     * @since 1.10.08
+     */
+    public function checkSpecificThreadsExistInForum(array $tids, int $fid): bool
+    {
+        $tids = array_unique(array_map('intval', $tids));
+        $in_count = count($tids);
+        $tids = implode(',', $tids);
+
+        $result = $this->db->query("
+            SELECT COUNT(*) AS tcount
+            FROM " . $this->tablepre . "threads
+            WHERE tid IN ($tids) AND fid = $fid
+        ");
+
+        $out_count = (int) $this->db->result($result);
+        $this->db->free_result($result);
+
+        return $in_count === $out_count;
+    }
+
+    /**
      * Find the most recent lastpost value among all threads in the given forum.
      *
      * @since 1.9.12.06 Previously named findLaspostByForum
@@ -1275,6 +1298,26 @@ class SQL
             $result = '';
         }
         return $result;
+    }
+
+    /**
+     * Retrieve a specific post
+     *
+     * @since 1.10.08
+     */
+    public function getPostByID(int $pid, bool $quarantine = false): array
+    {
+        $table = $quarantine ? $this->tablepre . 'hold_posts' : $this->tablepre . 'posts';
+
+        $result = $this->db->query("SELECT * FROM $table WHERE pid = $pid");
+        if ($this->db->num_rows($result) == 1) {
+            $post = $this->db->fetch_array($result);
+        } else {
+            $post = [];
+        }
+        $this->db->free_result($result);
+
+        return $post;
     }
 
     /**

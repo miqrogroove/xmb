@@ -53,13 +53,20 @@ $pid = getInt('pid');
 $othertid = formInt('othertid');
 $action = $validate->postedVar('action', sourcearray: 'r');
 
+// Assert permissions on all TIDs
 if (count($tids) == 1) {
     $query = $db->query("SELECT * FROM " . $vars->tablepre . "threads WHERE tid={$tids[0]}");
+    if ($db->num_rows($query) == 0) {
+        $core->message($lang['textnothread']);
+    }
     $thread = $db->fetch_array($query);
     $db->free_result($query);
     $threadname = $core->rawHTMLsubject($thread['subject']);
     $fid = (int) $thread['fid'];
+} elseif (! $sql->checkSpecificThreadsExistInForum($tids, $fid)) {
+    $core->message($lang['textnothread']);
 } else {
+    $thread = [];
     $threadname = '';
 }
 
@@ -145,18 +152,6 @@ if (0 === $pid && 'getip' === $action) {
 }
 
 $header = $template->process('header.php');
-
-//Assert permissions on all TIDs
-if (count($tids) > 1) {
-    $csv = implode(',', $tids);
-    $tids = [];
-    $query = $db->query("SELECT tid FROM " . $vars->tablepre . "threads WHERE tid IN ($csv) AND fid = $fid");
-    while ($row = $db->fetch_array($query)) {
-        $tids[] = $row['tid'];
-    }
-    $db->free_result($query);
-    unset($csv);
-}
 
 $template->hUsername = $vars->self['username'];
 $template->fid = $fid;
@@ -279,12 +274,11 @@ switch ($action) {
             $moveto = formInt('moveto');
             $type = $validate->postedVar('type');
 
-            $movetorow = $forums->getForum($moveto);
-            if ($movetorow === null) {
-                $core->error($lang['textnoforum']);
+            if (! $core->modcheckForum($moveto)) {
+                $core->message($lang['notpermitted']);
             }
-            if ($movetorow['type'] == 'group' || $moveto == $fid) {
-                $core->error($lang['errormovingthreads']);
+            if ($moveto == $fid) {
+                $core->message($lang['errormovingthreads']);
             }
 
             // Perform sanity checks on all redirects
@@ -324,6 +318,7 @@ switch ($action) {
                 if ($forum['type'] == 'sub') {
                     $core->updateforumcount((int) $forum['fup']);
                 }
+                $movetorow = $forums->getForum($moveto);
                 if ($movetorow['type'] == 'sub') {
                     if ($forum['type'] == 'sub') {
                         $doupdate = $movetorow['fup'] !== $forum['fup'];
@@ -386,7 +381,14 @@ switch ($action) {
         break;
 
     case 'getip':
-        $useip = $sql->getIPFromPost($pid);
+        $post = $sql->getPostByID($pid);
+        if (empty($post)) {
+            $core->message($lang['generic_missing']);
+        }
+        if (! $core->isForumReadable((int) $post['fid'])) {
+            $core->message($lang['privforummsg']);
+        }
+        $useip = $post['useip'];
         if ($useip === '') {
             $template->address = $lang['textnone'];
             $template->name = $lang['textnone'];
@@ -525,10 +527,10 @@ switch ($action) {
             }
             $db->free_result($query);
             $template->posts = $posts;
-            $template->token = $token->create('Thread Admin Options/Split', (string) min($tids), $vars::NONCE_AYS_EXP);
+            $template->token = $token->create('Thread Admin Options/Split', (string) $tid, $vars::NONCE_AYS_EXP);
             $page = $template->process('topicadmin_split.php');
         } else {
-            $core->request_secure('Thread Admin Options/Split', (string) min($tids));
+            $core->request_secure('Thread Admin Options/Split', (string) $tid);
             $subject = $validate->postedVar('subject');
             if ($subject == '') {
                 $core->error($lang['textnosubject']);
@@ -580,10 +582,10 @@ switch ($action) {
         $tid = $tids[0];
         $template->tid = $tid;
         if (noSubmit('mergesubmit')) {
-            $template->token = $token->create('Thread Admin Options/Merge', (string) min($tids), $vars::NONCE_AYS_EXP);
+            $template->token = $token->create('Thread Admin Options/Merge', (string) $tid, $vars::NONCE_AYS_EXP);
             $page = $template->process('topicadmin_merge.php');
         } else {
-            $core->request_secure('Thread Admin Options/Merge', (string) min($tids));
+            $core->request_secure('Thread Admin Options/Merge', (string) $tid);
             if ($othertid == 0) {
                 $core->error($lang['invalidtid']);
             } elseif ($tid == $othertid) {
@@ -600,6 +602,9 @@ switch ($action) {
             $db->free_result($queryadd1);
             $replyadd = intval($otherthread['replies']) + 1;
             $otherfid = (int) $otherthread['fid'];
+            if (! $core->modcheckForum($otherfid)) {
+                $core->message($lang['notpermitted']);
+            }
 
             $db->query("UPDATE " . $vars->tablepre . "posts SET tid = $tid, fid = '$fid' WHERE tid = '$othertid'");
 
@@ -688,10 +693,10 @@ switch ($action) {
             }
             $db->free_result($query);
             $template->posts = $posts;
-            $template->token = $token->create('Thread Admin Options/Prune', (string) min($tids), $vars::NONCE_AYS_EXP);
+            $template->token = $token->create('Thread Admin Options/Prune', (string) $tid, $vars::NONCE_AYS_EXP);
             $page = $template->process('topicadmin_threadprune.php');
         } else {
-            $core->request_secure('Thread Admin Options/Prune', (string) min($tids));
+            $core->request_secure('Thread Admin Options/Prune', (string) $tid);
             $postcount = (int) $db->result($db->query("SELECT COUNT(*) FROM " . $vars->tablepre . "posts WHERE tid = $tid"));
             $delcount = 0;
             foreach ($_POST as $key => $val) {

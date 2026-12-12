@@ -58,7 +58,7 @@ function noSubmit(string $submitname): bool
 }
 
 /**
- * Retrieves user input and ensures compatiblity with non-binary-safe functions.
+ * Retrieves user input and ensures compatibility with non-binary-safe functions.
  *
  * @since 1.10.00
  */

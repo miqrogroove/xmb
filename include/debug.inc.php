@@ -48,9 +48,10 @@ class Debug
         $stuff = [];
         $queries = $this->db->getQueryList();
         $querytimes = $this->db->getQueryTimes();
-        $stuff[] = '<table style="width: 100%;"><colgroup span="3" /><tr><td style="width: 2em;">#</td><td style="width: 8em;">Duration:</td><td>Query:</td></tr>';
+        $stuff[] = '<table class="sqlBlock" style="width: 100%;"><colgroup span="3" /><tr><td style="width: 2em;">#</td><td style="width: 8em;">Duration:</td><td>Query:</td></tr>';
         foreach ($queries as $key => $val) {
             $number = $key + 1;
+            $val = $this->longQuery($val);
             $val = $this->mysql_syn_highlight(htmlEsc($val));
             $stuff[] = "<tr><td><strong>$number.</strong></td><td>" . number_format($querytimes[$key], 8) . "</td><td>$val</td></tr>";
         }
@@ -102,5 +103,21 @@ class Debug
         }
 
         return '<em>' . str_replace($find, $replace, $query) . '</em>';
+    }
+
+    /**
+     * Limits the length of a string for display purposes.
+     *
+     * @since 1.10.08
+     */
+    private function longQuery(string $data): string
+    {
+        // The default limit is very generous.  We want to accommodate typical queries.
+        // What we want to avoid is any long message, binary file, or other noisy commands.
+        $maxLength = 1024;
+        if (strlen($data) > $maxLength) {
+            $data = substr($data, 0, $maxLength) . ' ...';
+        }
+        return $data;
     }
 }
