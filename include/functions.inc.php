@@ -507,10 +507,11 @@ class Core
      */
     public function modcheckForum(int $fid): bool
     {
-        $forum = $this->forums->getForum($fid);
-        if ($forum === null) {
+        if (! $this->isForumReadable($fid)) {
             return false;
         }
+
+        $forum = $this->forums->getForum($fid);
 
         return $this->modcheck($this->vars->self['username'], $forum['moderator']);
     }
@@ -1572,20 +1573,20 @@ class Core
      *  $fid = 1;
      *  $forum = getForum($fid);
      *  $perms = checkForumPermissions($forum);
-     *  if ($perms[X_PERMS_VIEW]) { //$self is allowed to view $forum }
+     *  if ($perms[$this->vars::PERMS_VIEW]) { //$self is allowed to view $forum }
      * Masquerade Example
      *  $result = $db->query('SELECT * FROM ' . $vars->tablepre . 'members WHERE uid = 1');
      *  $user = $db->fetch_array($result);
      *  $perms = checkForumPermissions($forum, $user['status']);
-     *  if ($perms[X_PERMS_VIEW]) { //$user is allowed to view $forum }
+     *  if ($perms[$this->vars::PERMS_VIEW]) { //$user is allowed to view $forum }
      * Masquerade Example 2
      *  $perms = checkForumPermissions($forum, 'Moderator');
-     *  if ($perms[X_PERMS_VIEW]) { //Moderators are allowed to view $forum }
+     *  if ($perms[$this->vars::PERMS_VIEW]) { //Moderators are allowed to view $forum }
      *
      * @since 1.9.10
      * @param array $forum One query row from the forums table, preferably provided by getForum().
      * @param string $user_status_in Optional. Masquerade as this user status, e.g. 'Guest'
-     * @return array Of bools, indexed by X_PERMS_* constants.
+     * @return array Of bools, indexed by $this->vars::PERMS_* constants.
      */
     public function checkForumPermissions(array $forum, ?string $user_status_in = null): array
     {
@@ -1612,19 +1613,16 @@ class Core
             }
         }
 
-        // 3. Check Forum Userlist
+        // 3. Check Forum Userlist and Forum Moderators List
         if (is_null($user_status_in)) {
-            $userlist = $forum['userlist'];
-
-            if ($this->modcheck($this->vars->self['username'], $forum['moderator'], override: false)) {
+            $canSuperModeratorUseEveryForum = false; // Because: We're not checking the user rank here, only the usernames specific to the forum.
+            if ($this->modcheck($this->vars->self['username'], $forum['moderator'], override: $canSuperModeratorUseEveryForum)) {
                 $ret[$this->vars::PERMS_USERLIST] = true;
-                $ret[$this->vars::PERMS_VIEW] = true;
             } elseif (! X_GUEST) {
-                $users = explode(',', $userlist);
+                $users = explode(',', $forum['userlist']);
                 foreach ($users as $user) {
                     if (strtolower(trim($user)) === strtolower($this->vars->self['username'])) {
                         $ret[$this->vars::PERMS_USERLIST] = true;
-                        $ret[$this->vars::PERMS_VIEW] = true;
                         break;
                     }
                 }
@@ -1655,14 +1653,14 @@ class Core
      * Normal Usage Example
      *  $fid = 1;
      *  $forum = getForum($fid);
-     *  $viewperms = getOneForumPerm($forum, X_PERMS_RAWVIEW);
+     *  $viewperms = getOneForumPerm($forum, $this->vars::PERMS_RAWVIEW);
      *  if ($viewperms >= $status_enum['Member']) { //Some non-staff status has perms to view $forum }
      *  if ($viewperms == $status_enum['Guest']) { //$forum is guest-only }
      *  if ($viewperms == $status_enum['Member'] - 1) { //$forum is staff-only }
      *
      * @since 1.9.11
      * @param array $forum
-     * @param int $bitfield Enumerated by X_PERMS_RAW* constants.  Other X_PERMS_* values will not work!
+     * @param int $bitfield Enumerated by $this->vars::PERMS_RAW* constants.  Other $this->vars::PERMS_* values will not work!
      * @return int
      */
     public function getOneForumPerm(array $forum, int $bitfield): int
@@ -1695,7 +1693,7 @@ class Core
             if (X_GUEST) {
                 $this->redirect($this->vars->full_url . 'misc.php?action=login', timeout: 0);
             } else {
-                $this->error($this->lang['privforummsg']);
+                $this->error($this->vars->lang['privforummsg']);
             }
         }
 
@@ -1710,6 +1708,37 @@ class Core
         }
         
         return $perms;
+    }
+
+    /**
+     * Determines if the current user is authorized to read threads in a specific forum.
+     *
+     * Serves to reduce code duplication and to encourage checks of cached forum data.
+     * Treats group records as non-readable, because they should not have any threads.
+     *
+     * @since 1.10.08
+     */
+    public function isForumReadable(int $fid): bool
+    {
+        $forum = $this->forums->getForum($fid);
+        if (false === $forum || ($forum['type'] != 'forum' && $forum['type'] != 'sub') || $forum['status'] != 'on') {
+            return false;
+        }
+
+        $perms = $this->checkForumPermissions($forum);
+        if (! $perms[$this->vars::PERMS_VIEW] || ! $perms[$this->vars::PERMS_PASSWORD]) {
+            return false;
+        }
+
+        if ($forum['type'] == 'sub') {
+            $fup = $this->forums->getForum($forum['fup']);
+            $fupPerms = $this->checkForumPermissions($fup);
+            if (! $fupPerms[$this->vars::PERMS_VIEW] || ! $fupPerms[$this->vars::PERMS_PASSWORD]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -1804,7 +1833,7 @@ class Core
     /**
      * Displays a forum-specific password prompt, and accepts password input.
      *
-     * Should be called when checkForumPermissions() shows X_PERMS_PASSWORD == false and the user is trying to access the forum.
+     * Should be called when checkForumPermissions() shows $this->vars::PERMS_PASSWORD == false and the user is trying to access the forum.
      *
      * @since 1.9 Formerly known as pwverify().
      * @since 1.9.9

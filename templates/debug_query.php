@@ -8,7 +8,7 @@
  <div class='row'>
   <div class='naked-cell naked-header'><?= $row['number'] ?>.</div>
   <div class='naked-cell'><?= $row['time'] ?></div>
-  <div class='naked-cell'><?= $row['val'] ?></div>
+  <div class='naked-cell sql'><?= $row['val'] ?></div>
  </div>
 <?php } ?>
 </div>

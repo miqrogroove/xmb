@@ -51,10 +51,12 @@ class Debug
         $queries = $this->db->getQueryList();
         $querytimes = $this->db->getQueryTimes();
         foreach ($queries as $key => $val) {
+            $val = $this->longQuery($val);
+            $val = $this->mysql_syn_highlight(htmlEsc($val));
             $stuff[] = [
                 'number' => $key + 1,
                 'time' => number_format($querytimes[$key], 8),
-                'val' => $this->mysql_syn_highlight(htmlEsc($val)),
+                'val' => $val,
             ];
         }
         $template->stuff = $stuff;
@@ -105,5 +107,21 @@ class Debug
         }
 
         return '<em>' . str_replace($find, $replace, $query) . '</em>';
+    }
+
+    /**
+     * Limits the length of a string for display purposes.
+     *
+     * @since 1.10.08
+     */
+    private function longQuery(string $data): string
+    {
+        // The default limit is very generous.  We want to accommodate typical queries.
+        // What we want to avoid is any long message, binary file, or other noisy commands.
+        $maxLength = 1024;
+        if (strlen($data) > $maxLength) {
+            $data = substr($data, 0, $maxLength) . ' ...';
+        }
+        return $data;
     }
 }

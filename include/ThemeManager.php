@@ -181,7 +181,7 @@ class ThemeManager
     public function makeBackgroundAttr(string $background, string $imgdir): string
     {
         if (false === strpos($background, '.')) {
-            return "bgcolor='$setting'";
+            return "bgcolor='$background'";
         } else {
             return "style='background-image: url(" . $this->vars->full_url . $imgdir . "/" . $background . ");'";
         }
@@ -195,7 +195,7 @@ class ThemeManager
     public function makeBackgroundStyle(string $background, string $imgdir): string
     {
         if (false === strpos($background, '.')) {
-            return "background-color: $setting;\n";
+            return "background-color: $background;\n";
         } else {
             return "background-image: url(" . $this->vars->full_url . $imgdir . "/" . $background . ");\n";
         }

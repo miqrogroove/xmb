@@ -56,6 +56,10 @@ $getThemeId = getInt('download');
 if ($getThemeId) {
     $contents = [];
     $themebits = $themeMgr->getCachedTheme($getThemeId);
+    if (empty($themebits)) {
+        header('HTTP/1.0 404 Not Found');
+        $core->message($lang['generic_missing']);
+    }
     foreach ($themebits as $key => $val) {
         if ($key != 'themeid' && $key != 'version') {
             $contents[] = "$key=$val";
@@ -192,6 +196,11 @@ if ($single_int > 0) {
 
     $themestuff = $themeMgr->getCachedTheme($single_int);
 
+    if (empty($themestuff)) {
+        header('HTTP/1.0 404 Not Found');
+        $core->message($lang['generic_missing']);
+    }
+
     $core->nav($themestuff['name']);
 
     $themestuff['bgcode'] = $themeMgr->makeBackgroundAttr($themestuff['bgcolor'], $themestuff['imgdir']);
@@ -227,12 +236,19 @@ if ($single_int > 0) {
     $borderwidthnew = $validate->postedVar('borderwidthnew');
     $tablewidthnew = $validate->postedVar('tablewidthnew');
     $tablespacenew = $validate->postedVar('tablespacenew');
-    $fnew = $validate->postedVar('fnew');
     $fsizenew = $db->escape($themeMgr->clampFontSize(getPhpInput('fsizenew')));
     $boardlogonew = $validate->postedVar('boardlogonew');
     $imgdirnew = $validate->postedVar('imgdirnew');
     $admdirnew = $validate->postedVar('admdirnew');
     $smdirnew = $validate->postedVar('smdirnew');
+
+    // Disallow some chars in font names.
+    $rawFont = getPhpInput('fnew');
+    if (preg_replace("/[\\\\;{}()]/", '', $rawFont) !== $rawFont) {
+        $fnew = '';
+    } else {
+        $fnew = $validate->postedVar('fnew');
+    }
 
     if ('' == $namenew) {
         $core->error($lang['input_missing']);
@@ -261,12 +277,19 @@ if ($single_int > 0) {
     $borderwidthnew = $validate->postedVar('borderwidthnew');
     $tablewidthnew = $validate->postedVar('tablewidthnew');
     $tablespacenew = $validate->postedVar('tablespacenew');
-    $fnew = $validate->postedVar('fnew');
     $fsizenew = $db->escape($themeMgr->clampFontSize(getPhpInput('fsizenew')));
     $boardlogonew = $validate->postedVar('boardlogonew');
     $imgdirnew = $validate->postedVar('imgdirnew');
     $admdirnew = $validate->postedVar('admdirnew');
     $smdirnew = $validate->postedVar('smdirnew');
+
+    // Disallow some chars in font names.
+    $rawFont = getPhpInput('fnew');
+    if (preg_replace("/[\\\\;{}()]/", '', $rawFont) !== $rawFont) {
+        $fnew = '';
+    } else {
+        $fnew = $validate->postedVar('fnew');
+    }
 
     if ('' == $namenew) {
         $core->error($lang['input_missing']);

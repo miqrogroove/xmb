@@ -770,11 +770,8 @@ if ($validForSave && $errors == '') {
 
 // Quote an existing post.
 if ($action == 'reply' && $repquote > 0) {
-    $query = $db->query("SELECT p.message, p.tid, p.fid, p.author FROM " . $vars->tablepre . "posts p WHERE p.pid = $repquote");
-    $thaquote = $db->fetch_array($query);
-    $db->free_result($query);
-    $quoteperms = $core->checkForumPermissions($forums->getForum((int) $thaquote['fid']));
-    if ($quoteperms[$vars::PERMS_VIEW] && $quoteperms[$vars::PERMS_PASSWORD]) {
+    $thaquote = $sql->getPostByID($repquote);
+    if (! empty($thaquote) && $core->isForumReadable((int) $thaquote['fid'])) {
         $thaquote['message'] = preg_replace('@\\[file\\]\\d*\\[/file\\]@', '', $thaquote['message']); // These codes will not work inside quotes.
         $quoteblock = $core->rawHTMLmessage($thaquote['message']);
         if ($bBBcodeOnForThisPost) {

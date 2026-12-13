@@ -1,3 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace XMB;
+
+?>
 /* XMB Stylesheet */
 
 body {
@@ -5,7 +12,7 @@ body {
     scrollbar-base-color: <?= $THEME['altbg1'] ?>;
     text-align: left;
     <?= $THEME['bgcode'] ?>
-    font-family: <?= $THEME['font'] ?>;
+    font-family: <?= rawHTML($THEME['font']) ?>;
     font-size: <?= $THEME['fontsize'] ?>;
     color: <?= $THEME['text'] ?>;
 }
@@ -931,6 +938,11 @@ table.subforums {
     justify-content: right;
     padding-right: 10px;
     font-size: <?= $THEME['font-smaller-1'] ?>;
+}
+
+.debug-query .sql,
+.sql-result {
+    overflow-wrap: anywhere;
 }
 
 /* Temporary: Don't break the old forumdisplay layout, yet */
