@@ -587,8 +587,10 @@ switch($action) {
             $movecount = 0;
             while($post = $db->fetch_array($query)) {
                 $db->escape_fast($post['author']);
-                $move = getInt('move'.$post['pid'], 'p');
-                if ($move == (int) $post['pid']) {
+                $pid = (int) $post['pid'];
+                $inputName = "move$pid";
+                $input = getInt($inputName, 'p');
+                if ($input === $pid) {
                     if (!$threadcreated) {
                         $thatime = $onlinetime;
                         $db->query("INSERT INTO ".X_PREFIX."threads (fid, subject, icon, lastpost, views, replies, author, closed, topped) VALUES ($fid, '$subject', '', '$thatime|$xmbuser', 0, 0, '{$post['author']}', '', 0)");
@@ -601,7 +603,7 @@ switch($action) {
                         $newsub = ", subject='$subject'";
                         $firstmove = true;
                     }
-                    $db->query("UPDATE ".X_PREFIX."posts SET tid=$newtid $newsub WHERE pid=$move");
+                    $db->query("UPDATE ".X_PREFIX."posts SET tid=$newtid $newsub WHERE pid = $pid");
                     $lastpost = $post['dateline'].'|'.$post['author'].'|'.$post['pid'];
                     $movecount++;
                 } else {
@@ -768,13 +770,14 @@ switch($action) {
             if (X_SADMIN || $SETTINGS['allowrankedit'] == 'off') {
                 $query = $db->query("SELECT author, pid, message FROM ".X_PREFIX."posts WHERE tid=$tid");
                 while($post = $db->fetch_array($query))    {
-                    $move = "move".$post['pid'];
-                    $move = getInt($move, 'p');
-                    if (!empty($move)) {
+                    $pid = (int) $post['pid'];
+                    $inputName = "move$pid";
+                    $input = getInt($inputName, 'p');
+                    if ($input === $pid) {
                         $db->escape_fast($post['author']);
                         $db->query("UPDATE ".X_PREFIX."members SET postnum=postnum-1 WHERE username='{$post['author']}'");
-                        $db->query("DELETE FROM ".X_PREFIX."posts WHERE pid=$move");
-                        \XMB\Attach\deleteByPost($move);
+                        $db->query("DELETE FROM ".X_PREFIX."posts WHERE pid = $pid");
+                        \XMB\Attach\deleteByPost($pid);
                         $db->query("UPDATE ".X_PREFIX."threads SET replies=replies-1 WHERE tid=$tid");
                     }
                 }
@@ -786,13 +789,14 @@ switch($action) {
                     if ($ranks[$post['status']] > $ranks[$self['status']]) {
                         continue;
                     }
-                    $move = "move".$post['pid'];
-                    $move = getInt($move, 'p');
-                    if (!empty($move)) {
+                    $pid = (int) $post['pid'];
+                    $inputName = "move$pid";
+                    $input = getInt($inputName, 'p');
+                    if ($input === $pid) {
                         $db->escape_fast($post['author']);
                         $db->query("UPDATE ".X_PREFIX."members SET postnum=postnum-1 WHERE username='{$post['author']}'");
-                        $db->query("DELETE FROM ".X_PREFIX."posts WHERE pid=$move");
-                        \XMB\Attach\deleteByPost($move);
+                        $db->query("DELETE FROM ".X_PREFIX."posts WHERE pid = $pid");
+                        \XMB\Attach\deleteByPost($pid);
                         $db->query("UPDATE ".X_PREFIX."threads SET replies=replies-1 WHERE tid=$tid");
                     }
                 }
