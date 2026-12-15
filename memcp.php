@@ -279,9 +279,10 @@ if ($action == 'profile') {
         $query = $db->query("SELECT tid FROM " . $vars->tablepre . "favorites WHERE username = '" . $vars->xmbuser . "' AND type = 'favorite'");
         $tids = [];
         while ($fav = $db->fetch_array($query)) {
-            $delete = formInt('delete'.$fav['tid']);
-            if ($delete == intval($fav['tid'])) {
-                $tids[] = $delete;
+            $tid = (int) $fav['tid'];
+            $input = formInt("delete$tid");
+            if ($input == $tid) {
+                $tids[] = $tid;
             }
         }
         $db->free_result($query);
@@ -368,9 +369,10 @@ if ($action == 'profile') {
         $query = $db->query("SELECT tid FROM " . $vars->tablepre . "favorites WHERE username = '" . $vars->xmbuser . "' AND type = 'subscription'");
         $tids = [];
         while ($sub = $db->fetch_array($query)) {
-            $delete = formInt('delete' . $sub['tid']);
-            if ($delete == intval($sub['tid'])) {
-                $tids[] = $delete;
+            $tid = (int) $sub['tid'];
+            $input = formInt("delete$tid");
+            if ($input == $tid) {
+                $tids[] = $tid;
             }
         }
         $db->free_result($query);

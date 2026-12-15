@@ -37,9 +37,9 @@ class XMBVersion
     function get()
     {
         $data = array(
-            'version' => '1.10.08',
+            'version' => '1.10.09',
             'versionStage' => '',
-            'versionDate' => '20261212',
+            'versionDate' => '20261214',
             'mysqlMinVer' => '5.5.8',
             'phpMinVer' => '8.2.0',
             'copyright' => '2001-2026',
