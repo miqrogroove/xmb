@@ -505,19 +505,13 @@ switch ($action) {
         $tid = $tids[0];
         $template->tid = $tid;
         if (noSubmit('splitsubmit')) {
-            $query = $db->query("SELECT replies FROM " . $vars->tablepre . "threads WHERE tid = $tid");
-            if ($db->num_rows($query) == 0) {
-                $core->error($lang['textnothread']);
-            }
-            $replies = (int) $db->result($query, 0);
-            $db->free_result($query);
-            if ($replies == 0) {
-                $core->error($lang['cantsplit']);
+            $result = $sql->getPostsByTID($tid);
+            if (count($result) < 2) {
+                $core->message($lang['cantsplit']);
             }
 
-            $query = $db->query("SELECT * FROM " . $vars->tablepre . "posts WHERE tid = $tid ORDER BY dateline");
             $posts = '';
-            while ($post = $db->fetch_array($query)) {
+            foreach ($result as $post) {
                 $template->pid = $post['pid'];
                 $template->author = $post['author'];
                 $bbcodeoff = $post['bbcodeoff'];
@@ -525,47 +519,60 @@ switch ($action) {
                 $template->message = $core->postify($post['message'], $smileyoff, $bbcodeoff, allowbbcode: 'no', allowimgcode: 'no');
                 $posts .= $template->process('topicadmin_split_row.php');
             }
-            $db->free_result($query);
             $template->posts = $posts;
             $template->token = $token->create('Thread Admin Options/Split', (string) $tid, $vars::NONCE_AYS_EXP);
             $page = $template->process('topicadmin_split.php');
         } else {
             $core->request_secure('Thread Admin Options/Split', (string) $tid);
-            $subject = $validate->postedVar('subject');
+            $subject = $validate->postedVar('subject', dbescape: false);
             if ($subject == '') {
-                $core->error($lang['textnosubject']);
+                $core->message($lang['textnosubject']);
             }
 
-            $threadcreated = false;
-            $firstmove = false;
-            $query = $db->query("SELECT pid, author, dateline, subject FROM " . $vars->tablepre . "posts WHERE tid = $tid ORDER BY dateline ASC");
-            $movecount = 0;
-            while ($post = $db->fetch_array($query)) {
-                $move = getInt('move' . $post['pid'], 'p');
-                if ($move == (int) $post['pid']) {
-                    if (! $threadcreated) {
-                        $lastpost = $db->escape($vars->onlinetime . '|' . $vars->self['username']); // Temporary value
-                        $author = $db->escape($post['author']);
-                        $db->query("INSERT INTO " . $vars->tablepre . "threads (fid, subject, icon, lastpost, views, replies, author, closed, topped) VALUES ($fid, '$subject', '', '$lastpost', 0, 0, '$author', '', 0)");
-                        $newtid = $db->insert_id();
-                        $threadcreated = true;
-                    }
+            $result = $sql->getPostsByTID($tid, statsOnly: true);
+            if (count($result) < 2) {
+                $core->message($lang['cantsplit']);
+            }
+            $pidList = array_map('intval', array_column($result, 'pid'));
 
-                    $newsub = '';
-                    if (! $firstmove) {
-                        $newsub = ", subject = '$subject'";
-                        $firstmove = true;
-                    }
-                    $db->query("UPDATE " . $vars->tablepre . "posts SET tid = $newtid $newsub WHERE pid = $move");
-                    $lastpost = $db->escape($post['dateline'] . '|' . $post['author'] . '|' . $post['pid']);
-                    $movecount++;
-                } else {
-                    $oldlastpost = $db->escape($post['dateline'] . '|' . $post['author'] . '|' . $post['pid']);
+            $inputArray = $validate->postedArray('move', 'int');
+            $inputList = [];
+            foreach ($inputArray as $key => $value) {
+                if ($value != 0 && $key === $value) {
+                    $inputList[] = $value;
                 }
             }
-            $db->query("UPDATE " . $vars->tablepre . "threads SET replies = $movecount - 1, lastpost = '$lastpost' WHERE tid = '$newtid'");
-            $db->query("UPDATE " . $vars->tablepre . "threads SET replies = replies - $movecount, lastpost = '$oldlastpost' WHERE tid = $tid");
-            $db->free_result($query);
+            unset($inputArray);
+
+            $moveCount = count(array_intersect($pidList, $inputList));
+            $keepCount = count(array_diff($pidList, $inputList));
+            if ($moveCount == 0 || $keepCount == 0) {
+                $core->message($lang['cantsplit']);
+            }
+
+            $firstmove = true;
+            $newtid = 0;
+            foreach ($result as $post) {
+                $pid = (int) $post['pid'];
+                if (in_array($pid, $inputList)) {
+                    if ($firstmove) {
+                        $newtid = $sql->addThread([
+                            'fid' => $fid,
+                            'subject' => $subject,
+                            'icon' => '',
+                            'lastpost' => $vars->onlinetime . '|' . $vars->self['username'],
+                            'author' => $post['author'],
+                        ]);
+                        $sql->movePost($pid, $newtid, $subject);
+                        $firstmove = false;
+                    } else {
+                        $sql->movePost($pid, $newtid);
+                    }
+                }
+            }
+
+            $core->updatethreadcount($newtid);
+            $core->updatethreadcount($tid);
 
             $core->audit($vars->self['username'], $action, $fid, $tid);
 
@@ -613,18 +620,7 @@ switch ($action) {
             $db->query("DELETE FROM " . $vars->tablepre . "threads WHERE tid = '$othertid'");
 
             $sql->deleteVotesByTID([$othertid]);
-
-            $db->query("UPDATE " . $vars->tablepre . "favorites AS f "
-                     . "INNER JOIN " . $vars->tablepre . "members AS m ON m.username = f.username "
-                     . "INNER JOIN ( "
-                     . " SELECT username, COUNT(*) AS fcount "
-                     . " FROM " . $vars->tablepre . "favorites AS f2 "
-                     . " WHERE tid = $tid "
-                     . " GROUP BY username "
-                     . ") AS query2 ON m.username = query2.username "
-                     . "SET f.tid = $tid "
-                     . "WHERE f.tid = '$othertid' AND query2.fcount = 0");
-            $db->query("DELETE FROM " . $vars->tablepre . "favorites WHERE tid = '$othertid'");
+            $sql->mergeFavorites($othertid, $tid);
 
             $query = $db->query("SELECT subject, author, icon FROM " . $vars->tablepre . "posts WHERE tid = $tid OR tid = '$othertid' ORDER BY dateline, pid ASC LIMIT 1");
             $thread = $db->fetch_array($query);
@@ -663,26 +659,18 @@ switch ($action) {
         $tid = $tids[0];
         $template->tid = $tid;
         if (noSubmit('threadprunesubmit')) {
-            $query = $db->query("SELECT replies FROM " . $vars->tablepre . "threads WHERE tid = $tid");
-            if ($db->num_rows($query) == 0) {
-                $core->error($lang['textnothread']);
-            }
-            $replies = (int) $db->result($query, 0);
-            $db->free_result($query);
-
-            if ($replies == 0) {
-                $core->error($lang['cantthreadprune']);
+            $result = $sql->getPostsByTID($tid);
+            if (count($result) < 2) {
+                $core->message($lang['cantthreadprune']);
             }
 
             $posts = '';
             $query = $db->query("SELECT p.*, m.status FROM " . $vars->tablepre . "posts p LEFT JOIN " . $vars->tablepre . "members m ON (m.username = p.author) WHERE tid = $tid ORDER BY dateline");
             while ($post = $db->fetch_array($query)) {
-                if (X_SADMIN || $vars->settings['allowrankedit'] == 'off') {
+                if ($core->modcheckPost($vars->self['username'], $forum['moderator'], $post['status'])) {
                     $template->disablePost = '';
-                } elseif ($vars->status_enum[$post['status']] < $vars->status_enum[$vars->self['status']]) {
-                    $template->disablePost = 'disabled="disabled"';
                 } else {
-                    $template->disablePost = '';
+                    $template->disablePost = 'disabled=disabled';
                 }
                 $template->pid = $post['pid'];
                 $template->author = $post['author'];
@@ -697,43 +685,37 @@ switch ($action) {
             $page = $template->process('topicadmin_threadprune.php');
         } else {
             $core->request_secure('Thread Admin Options/Prune', (string) $tid);
-            $postcount = (int) $db->result($db->query("SELECT COUNT(*) FROM " . $vars->tablepre . "posts WHERE tid = $tid"));
-            $delcount = 0;
-            foreach ($_POST as $key => $val) {
-                if (substr($key, 0, 4) == 'move') {
-                    $delcount++;
+            $postcount = $sql->countPosts(tid: $tid);
+            $inputArray = $validate->postedArray('move', 'int');
+            $inputList = [];
+            foreach ($inputArray as $key => $value) {
+                if ($value != 0 && $key === $value) {
+                    $inputList[] = $value;
                 }
             }
-            if ($delcount >= $postcount) {
-                $core->error($lang['cantthreadprune']);
-            }
+            unset($inputArray);
 
-            $query = $db->query("SELECT m.status, p.author, p.pid FROM " . $vars->tablepre . "posts p LEFT JOIN " . $vars->tablepre . "members m ON (m.username=p.author) WHERE p.tid=$tid");
+            if (count($inputList) >= $postcount || count($inputList) == 0) {
+                $core->message($lang['cantthreadprune']);
+            }
+            $csv = implode(',', $inputList);
+            $query = $db->query("SELECT m.status, p.author, p.pid FROM " . $vars->tablepre . "posts p LEFT JOIN " . $vars->tablepre . "members m ON (m.username=p.author) WHERE p.tid = $tid AND p.pid IN ($csv)");
             while ($post = $db->fetch_array($query))    {
-                if (X_SADMIN || $vars->settings['allowrankedit'] == 'off') {
-                    // proceed
-                } elseif ($vars->status_enum[$post['status']] < $vars->status_enum[$vars->self['status']]) {
+                if (! $core->modcheckPost($vars->self['username'], $forum['moderator'], $post['status'])) {
                     continue;
                 }
-                $move = "move" . $post['pid'];
-                $move = getInt($move, 'p');
-                if (! empty($move)) {
-                    $sql->adjustPostCount($post['author'], -1);
-                    $db->query("DELETE FROM " . $vars->tablepre . "posts WHERE pid = $move");
-                    $attach->deleteByPost($move);
-                    $db->query("UPDATE " . $vars->tablepre . "threads SET replies = replies - 1 WHERE tid = $tid");
-                }
+                $pid = (int) $post['pid'];
+                $sql->adjustPostCount($post['author'], -1);
+                $db->query("DELETE FROM " . $vars->tablepre . "posts WHERE pid = $pid");
+                $attach->deleteByPost($pid);
             }
             $db->free_result($query);
 
             $firstauthor = $db->result($db->query("SELECT author FROM " . $vars->tablepre . "posts WHERE tid = $tid ORDER BY dateline ASC LIMIT 1"));
             $db->escape_fast($firstauthor);
+            $db->query("UPDATE " . $vars->tablepre . "threads SET author='$firstauthor' WHERE tid=$tid");
 
-            $query = $db->query("SELECT pid, author, dateline FROM " . $vars->tablepre . "posts WHERE tid = $tid ORDER BY dateline DESC LIMIT 1");
-            $lastpost = $db->fetch_array($query);
-            $db->free_result($query);
-            $db->escape_fast($lastpost['author']);
-            $db->query("UPDATE " . $vars->tablepre . "threads SET author='$firstauthor', lastpost='{$lastpost['dateline']}|{$lastpost['author']}|{$lastpost['pid']}' WHERE tid=$tid");
+            $core->updatethreadcount($tid);
 
             if ($forum['type'] == 'sub') {
                 $core->updateforumcount((int) $forum['fup']);

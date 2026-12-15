@@ -1351,9 +1351,11 @@ class SQL
      *
      * @since 1.10.00
      */
-    public function getPostsByTID(int $tid, ?int $ppp = null, bool $ascending = true): array
+    public function getPostsByTID(int $tid, ?int $ppp = null, bool $ascending = true, bool $statsOnly = false): array
     {
         $order = $ascending ? 'ASC' : 'DESC';
+        $columnList = $statsOnly ? 'pid, author, dateline' : '*';
+
         if (is_null($ppp)) {
             $limit = '';
         } elseif ($ppp < 0) {
@@ -1361,8 +1363,8 @@ class SQL
         } else {
             $limit = "LIMIT $ppp";
         }
-            
-        $query = $this->db->query("SELECT * FROM " . $this->tablepre . "posts WHERE tid = $tid ORDER BY dateline $order, pid $order $limit");
+
+        $query = $this->db->query("SELECT $columnList FROM " . $this->tablepre . "posts WHERE tid = $tid ORDER BY dateline $order, pid $order $limit");
         $result = $this->db->fetch_all($query);
         $this->db->free_result($query);
 
@@ -1495,6 +1497,23 @@ class SQL
     }
 
     /**
+     * Changes the thread ID of a specific post.
+     *
+     * @since 1.10.09
+     */
+    public function movePost(int $pid, int $newTID, ?string $subject = null)
+    {
+        if ($subject === null) {
+            $extra = '';
+        } else {
+            $this->db->escape_fast($subject);
+            $extra = ", subject = '$subject'";
+        }
+
+        $this->db->query("UPDATE " . $this->tablepre . "posts SET tid = $newTID $extra WHERE pid = $pid");
+    }
+
+    /**
      * SQL command
      *
      * @since 1.9.12
@@ -1560,6 +1579,29 @@ class SQL
         $this->db->free_result($query);
 
         return $result;
+    }
+
+    /**
+     * Move favorites from an old thread to a target thread, then delete old duplicates and orphans.
+     *
+     * @since 1.10.09
+     */
+    public function mergeFavorites(int $fromTID, int $toTID)
+    {
+        $this->db->query("
+            UPDATE " . $this->tablepre . "favorites AS f
+            INNER JOIN " . $this->tablepre . "members AS m ON m.username = f.username
+            LEFT JOIN (
+             SELECT username, type
+             FROM " . $this->tablepre . "favorites AS f2
+             WHERE tid = $toTID
+             GROUP BY username, type
+            ) AS query2 ON f.username = query2.username AND f.type = query2.type
+            SET f.tid = $toTID
+            WHERE f.tid = $fromTID AND query2.username IS NULL
+        ");
+
+        $this->db->query("DELETE FROM " . $this->tablepre . "favorites WHERE tid = $fromTID");
     }
 
     /**

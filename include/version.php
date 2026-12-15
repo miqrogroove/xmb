@@ -37,7 +37,7 @@ class XMBVersion
         $data = array(
             'version' => '1.12',
             'versionStage' => 'alpha',
-            'versionDate' => '20261212',
+            'versionDate' => '20261214',
             'mysqlMinVer' => '5.5.8',
             'phpMinVer' => '8.4.0',
             'copyright' => '2001-2026',
