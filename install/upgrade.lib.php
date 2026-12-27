@@ -2723,6 +2723,7 @@ class Upgrade
             }
         }
         $this->db->free_result($result);
+        // Also, need to add cache invalidation calls for the theme version bumps.
 
         $this->show->progress("Releasing the lock on the $table table");
         $this->upgrade_query('UNLOCK TABLES');

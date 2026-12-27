@@ -200,9 +200,9 @@ $template->searchlink = $core->makeSearchLink((int) $forum['fid']);
 
 $template->fid = $fid;
 $template->tid = $tid;
-$template->reply_src = '';
+$template->replyLink = '';
 $template->quickreply = '';
-$template->quote_src = '';
+$repliesAllowed = false;
 
 $subTemplate = new Template($vars);
 $subTemplate->addRefs();
@@ -225,8 +225,12 @@ if ($action == '') {
     $header = $template->process('header.php');
 
     if ($perms[$vars::PERMS_REPLY] && ($thread['closed'] == '' || X_SADMIN)) {
-        $subTemplate->quote_src = $theme->makeImgSrc('quote');
-        $template->reply_src = $theme->makeImgSrc('reply');
+        $repliesAllowed = true;
+        $template->replyLink = $theme->makeImgLink(
+            url: "{$full_url}post.php?action=reply&amp;tid={$tid}",
+            imgName: 'reply',
+            textContent: strtolower($lang['textpostreply']),
+        );
 
         if ($SETTINGS['quickreply_status'] == 'on') {
             $quickTemplate = new Template($vars);
@@ -291,26 +295,25 @@ if ($action == '') {
     }
 
     if ($perms[$vars::PERMS_THREAD]) {
-        $template->newtopic_src = $theme->makeImgSrc('newtopic');
+        $template->newtopicLink = $theme->makeImgLink(
+            url: "{$full_url}post.php?action=newthread&amp;fid={$fid}",
+            imgName: 'newtopic',
+            textContent: $lang['new_topic_link'],
+            title: $lang['altpostnewthread'],
+        );
     } else {
-        $template->newtopic_src = '';
+        $template->newtopicLink = '';
     }
 
     if ($perms[$vars::PERMS_POLL]) {
-        $template->poll_src = $theme->makeImgSrc('poll');
+        $template->newpollLink = $theme->makeImgLink(
+            url: "{$full_url}post.php?action=newthread&amp;fid={$fid}&amp;poll=yes",
+            imgName: 'poll',
+            textContent: strtolower($lang['textnewpoll']),
+        );
     } else {
-        $template->poll_src = '';
+        $template->newpollLink = '';
     }
-
-    $subTemplate->profile_src = $theme->makeImgSrc('profile');
-    $subTemplate->site_src = $theme->makeImgSrc('site');
-
-    // These will be reassigned per-post.
-    $edit_src = $theme->makeImgSrc('edit');
-    $find_src = $theme->makeImgSrc('find');
-    $ip_src = $theme->makeImgSrc('ip');
-    $report_src = $theme->makeImgSrc('report');
-    $u2u_src = $theme->makeImgSrc('u2u');
 
     $subTemplate->topuntop = ((int) $thread['topped'] == 1) ? $lang['textuntopthread'] : $lang['texttopthread'];
 
@@ -467,17 +470,12 @@ if ($action == '') {
             $post['fid'] = $thread['fid'];
         }
 
-        $subTemplate->find_src = $find_src; // Allow preparePost() to clear this value when not allowed for user.
-        $subTemplate->ip_src = $ip_src; // Allow preparePost() to clear this value when not allowed for user.
-        $subTemplate->report_src = $report_src; // Allow preparePost() to clear this value when not allowed for user.
-        $subTemplate->u2u_src = $u2u_src; // Allow preparePost() to clear this value when not allowed for user.
-
-        $render->preparePost($post, $subTemplate);
+        $render->preparePost($post, $subTemplate, $repliesAllowed);
 
         if ($core->modcheckPost($vars->self['username'], $forum['moderator'], $post['status']) || ($thread['closed'] != 'yes' && $post['author'] == $vars->xmbuser)) {
-            $subTemplate->edit_src = $edit_src;
+            // Editing allowed, keep the editLink.
         } else {
-            $subTemplate->edit_src = '';
+            $subTemplate->editLink = '';
         }
 
         if ($post['type'] == 'post') {

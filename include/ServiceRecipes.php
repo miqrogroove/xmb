@@ -438,6 +438,7 @@ class ServiceRecipes
             $getService('core'),
             $getService('ranks'),
             $getService('sql'),
+            $getService('theme'),
             $getService('vars'),
         );
     }

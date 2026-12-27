@@ -38,9 +38,11 @@ if (empty($vars->theme)) {
 $themeMgr->more_theme_vars();
 $template->addRefs();
 
-// Check if this theme has a CSS override.  This is a custom template opportunity.  The default CSS template will not be used when the override exists. 
-$filename = ROOT . $vars->theme['imgdir'] . '/theme-css.php';
-if (! is_readable($filename)) {
+// Check if this theme has a theme-css.php override.  This is a custom template opportunity.  The default CSS template will not be used when the override exists. 
+if ($vars->theme['css-template-enabled']) {
+    // Use the custom CSS template.
+    $filename = ROOT . $vars->theme['imgdir'] . '/theme-css.php';
+} else {
     // Use the default CSS template.
     $filename = 'css.php';
 }
@@ -53,3 +55,7 @@ header("Expires: " . gmdate('D, d M Y H:i:s', time() + 604800) . " GMT");
 $template->process('css_variables.php', echo: true, language: 'css');
 echo "\n";
 $template->process($filename, echo: true, language: 'css');
+if ($vars->theme['link-icons-enabled']) {
+    echo "\n";
+    readfile(ROOT . $vars->theme['imgdir'] . '/text-icons.css');
+}

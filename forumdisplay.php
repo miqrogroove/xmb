@@ -30,6 +30,7 @@ $db = $services->get('db');
 $forums = $services->get('forums');
 $sql = $services->get('sql');
 $template = $services->get('template');
+$theme = $services->get('theme');
 $validate = $services->get('validate');
 $vars = $services->get('vars');
 $lang = &$vars->lang;
@@ -63,15 +64,24 @@ $header = $template->process('header.php');
 $template->fid = $fid;
 
 if ($perms[$vars::PERMS_POLL]) {
-    $template->newpolllink = $template->process('forumdisplay_newpoll.php');
+    $template->newpollLink = $theme->makeImgLink(
+        url: "{$vars->full_url}post.php?action=newthread&amp;fid={$fid}&amp;poll=yes",
+        imgName: 'poll',
+        textContent: strtolower($lang['textnewpoll']),
+    );
 } else {
-    $template->newpolllink = '';
+    $template->newpollLink = '';
 }
 
 if ($perms[$vars::PERMS_THREAD]) {
-    $template->newtopiclink = $template->process('forumdisplay_newtopic.php');
+    $template->newtopicLink = $theme->makeImgLink(
+        url: "{$vars->full_url}post.php?action=newthread&amp;fid={$fid}",
+        imgName: 'newtopic',
+        textContent: $lang['new_topic_link'],
+        title: $lang['altpostnewthread'],
+    );
 } else {
-    $template->newtopiclink = '';
+    $template->newtopicLink = '';
 }
 
 $template->subforums = '';

@@ -106,7 +106,7 @@ if (noSubmit('settingsubmit')) {
     $eTemplate = new Template($vars);
     $eTemplate->addRefs();
     $css = $eTemplate->process('css.php');
-    if (file_exists(ROOT . $vars->theme['imgdir'] . '/theme.css')) {
+    if ($vars->theme['extra-css-enabled'])) {
         $extra = file_get_contents(ROOT . $vars->theme['imgdir'] . '/theme.css');
         if (false !== $extra) {
             $css .= $extra;

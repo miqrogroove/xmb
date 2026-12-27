@@ -779,7 +779,7 @@ if ($action == 'reply' && $repquote > 0) {
         } else {
             $quotesep = '|| ';
             $quoteblock = $quotesep.str_replace("\n", "\n$quotesep", $quoteblock);
-            $messageinput = "{$lang['textquote']} {$lang['origpostedby']} {$thaquote['author']}\r\n$quotesep\r\n$quoteblock\r\n\r\n";
+            $messageinput = "{$lang['textquote']}: {$lang['origpostedby']} {$thaquote['author']}\r\n$quotesep\r\n$quoteblock\r\n\r\n";
         }
     }
 }

@@ -437,7 +437,7 @@ class U2U
         if ($eMail) {
             // Make an HTML-formatted email containing the U2U body.
             $css = $this->template->process('css.php');
-            if (file_exists(ROOT . $this->vars->theme['imgdir'] . '/theme.css')) {
+            if ($this->vars->theme['extra-css-enabled']) {
                 $extra = file_get_contents(ROOT . $this->vars->theme['imgdir'] . '/theme.css');
                 if (false !== $extra) {
                     $css .= $extra;

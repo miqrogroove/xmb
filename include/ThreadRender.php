@@ -29,8 +29,13 @@ namespace XMB;
  */
 class ThreadRender
 {
-    public function __construct(private Core $core, private Ranks $ranks, private SQL $sql, private Variables $vars)
-    {
+    public function __construct(
+        private Core $core,
+        private Ranks $ranks,
+        private SQL $sql,
+        private ThemeManager $theme,
+        private Variables $vars,
+    ) {
         // Property promotion
     }
 
@@ -132,7 +137,7 @@ class ThreadRender
      * @param array $post Results from the posts query, including related members records.
      * @param Template $template The template instance to populate.
      */
-    public function preparePost(array $post, Template $template)
+    public function preparePost(array $post, Template $template, bool $repliesAllowed)
     {
         $full_url = $this->vars->full_url;
         
@@ -149,28 +154,86 @@ class ThreadRender
         $template->subject = wordwrap($template->linktitle, 150, '<br />', true) . '<br />';
         $template->tid = $post['tid'];
 
-        if (! X_ADMIN) {
-            $template->ip_src = '';
+        if (X_ADMIN) {
+            $template->ipLink = $this->theme->makeImgLink(
+                url: "{$full_url}topicadmin.php?action=getip&amp;fid={$post['fid']}&amp;tid={$post['tid']}&amp;pid={$post['pid']}",
+                imgName: 'ip',
+                textContent: strtolower($this->vars->lang['textip']),
+                title: $this->vars->lang['altgetip'],
+            );
+        } else {
+            $template->ipLink = '';
+        }
+
+        // Is the viewing user allowed to reply to the thread?
+        if ($repliesAllowed) {
+            $template->quoteLink = $this->theme->makeImgLink(
+                url: "{$full_url}post.php?action=reply&amp;tid={$post['tid']}&amp;repquote={$post['pid']}",
+                imgName: 'quote',
+                textContent: strtolower($this->vars->lang['textquote']),
+                title: $this->vars->lang['altquote'],
+            );
+        } else {
+            $template->quoteLink = '';
         }
 
         // Is reporting enabled for the viewing user?
         if (X_MEMBER && $post['author'] !== $this->vars->xmbuser && $this->vars->settings['reportpost'] == 'on') {
             // Is the viewing user quarantined?
             if ('on' == $this->vars->settings['quarantine_new_users'] && (0 == (int) $this->vars->self['postnum'] || 'yes' == $this->vars->self['waiting_for_mod']) && ! X_STAFF) {
-                $template->report_src = '';
+                $template->reportLink = '';
+            } else {
+                $template->reportLink = $this->theme->makeImgLink(
+                    url: "{$full_url}vtmisc.php?action=report&amp;fid={$post['fid']}&amp;tid={$post['tid']}&amp;pid={$post['pid']}",
+                    imgName: 'report',
+                    textContent: $this->vars->lang['report_link'],
+                    title: $this->vars->lang['altreportpost'],
+                );
             }
         } else {
-            $template->report_src = '';
+            $template->reportLink = '';
         }
 
+        // Is the viewing user authenticated?
+        if (X_MEMBER) {
+            $template->editLink = $this->theme->makeImgLink(
+                url: "{$full_url}post.php?action=edit&amp;fid={$post['fid']}&amp;tid={$post['tid']}&amp;pid={$post['pid']}",
+                imgName: 'edit',
+                textContent: strtolower($this->vars->lang['textedit']),
+                title: $this->vars->lang['alteditpost'],
+            );
+        } else {
+            $template->editLink = '';
+        }
 
+        // Does the post author have a profile?
         if ($post['author'] != 'Anonymous' && $post['username'] && ('off' == $this->vars->settings['hide_banned'] || $post['status'] != 'Banned')) {
-            $template->encodename = recodeOut($post['author']);
-            $template->profileURL = $full_url . 'member.php?action=viewpro&amp;member=' . $template->encodename;
-            $template->profilelink = "<a href='" . $template->profileURL . "'>{$post['author']}</a>";
+            $encodename = recodeOut($post['author']);
+            $url = $full_url . 'member.php?action=viewpro&amp;member=' . $encodename;
+            $template->usernameLink = "<a href='$url'>{$post['author']}</a>";
+            $template->profileLink = $this->theme->makeImgLink(
+                url: $url,
+                imgName: 'profile',
+                textContent: $this->vars->lang['profile_link'],
+                title: $this->vars->lang['altviewprofile'],
+            );
+            $template->u2uLink = $this->theme->makeImgLink(
+                url: "{$full_url}u2u.php?action=send&amp;username={$encodename}",
+                imgName: 'u2u',
+                textContent: strtolower($this->vars->lang['banu2u']),
+                title: $this->vars->lang['altu2umember'],
+                onclick: "Popup(this.href, 'Window', 700, 500); return false;",
+            );
 
             if (X_GUEST && $this->vars->settings['captcha_status'] == 'on' && $this->vars->settings['captcha_search_status'] == 'on') {
-                $template->search_src = '';
+                $template->findLink = '';
+            } else {
+                $template->findLink = $this->theme->makeImgLink(
+                    url: "{$full_url}search.php?srchuname={$encodename}&amp;searchsubmit=a&amp;f=all&amp;srchfrom=0",
+                    imgName: 'find',
+                    textContent: strtolower($this->vars->lang['textcensorfind']),
+                    title: $this->vars->lang['altfindposts'],
+                );
             }
 
             $rank = $this->ranks->find($post['status'], (int) $post['postnum']);
@@ -178,10 +241,17 @@ class ThreadRender
             $template->showtitle = ($post['customstatus'] != '') ? rawHTML($post['customstatus']) . '<br />' : rawHTML($rank['title']) . '<br />';
             $template->stars = str_repeat("<img src='" . $full_url . $this->vars->theme['imgdir'] . "/star.gif' alt='*' border='0' />", (int) $rank['stars']) . '<br />';
 
-            $template->memberSiteURL = format_member_site($post['site']);
-
-            if (X_GUEST) {
-                $template->u2u_src = '';
+            $url = format_member_site($post['site']);
+            if (empty($url)) {
+                $template->memberSiteLink = '';
+            } else {
+                $template->memberSiteLink = $this->theme->makeImgLink(
+                    url: $url,
+                    imgName: 'site',
+                    textContent: $this->vars->lang['website_link'],
+                    title: $this->vars->lang['altvisitsite'],
+                    onclick: 'window.open(this.href); return false;',
+                );
             }
 
             // $rankAvatar is the avatar configured in rank settings.  $avatar is the user's avatar, pulled from the posts-join-members query.
@@ -223,21 +293,19 @@ class ThreadRender
         } else {
             $template->author = ($post['author'] == 'Anonymous') ? $this->vars->lang['textanonymous'] : $post['author'];
             $template->avatar = '';
-            $template->encodename = '';
-            $template->ip_src = '';
+            $template->findLink = '';
             $template->location = '';
-            $template->memberSiteURL = '';
+            $template->memberSiteLink = '';
             $template->mood = '';
             $template->postnum = $this->vars->lang['not_applicable_abbr'];
-            $template->profilelink = $template->author;
-            $template->profileURL = '';
+            $template->profileLink = '';
             $template->rankAvatar = '';
-            $template->report_src = '';
-            $template->search = '';
+            $template->reportLink = '';
             $template->showtitle = $this->vars->lang['textunregistered'] . '<br />';
             $template->stars = '';
             $template->tharegdate = $this->vars->lang['not_applicable_abbr'];
-            $template->u2u = '';
+            $template->u2uLink = '';
+            $template->usernameLink = $template->author;
             $template->usesig = 'no';
         }
     }

@@ -320,7 +320,7 @@ class BBCode
         $replacements = [];
 
         $patterns[] = $regex['rquote'];
-        $replacements[] = ' <!-- nobr --><table align="center" class="quote" cellspacing="0" cellpadding="0"><tr><td class="quote">'.$this->vars->lang['textquote'].' <a href="viewthread.php?tid=$2&amp;goto=search&amp;pid=$1" rel="nofollow">'.$this->vars->lang['origpostedby'].' $3 &nbsp;<img src="'.$this->vars->theme['imgdir'].'/lastpost.gif" border="0" alt="" style="vertical-align: middle;" /></a></td></tr><tr><td class="quotemessage"><!-- /nobr -->';
+        $replacements[] = ' <!-- nobr --><table align="center" class="quote" cellspacing="0" cellpadding="0"><tr><td class="quote">'.$this->vars->lang['textquote'].': <a href="viewthread.php?tid=$2&amp;goto=search&amp;pid=$1" rel="nofollow">'.$this->vars->lang['origpostedby'].' $3 &nbsp;<img src="'.$this->vars->theme['imgdir'].'/lastpost.gif" border="0" alt="" style="vertical-align: middle;" /></a></td></tr><tr><td class="quotemessage"><!-- /nobr -->';
         $patterns[] = $regex['color']['hex'];
         $replacements[] = '<span style="color: #$1;">';
         $patterns[] = $regex['color']['rgb'];

@@ -116,8 +116,8 @@ class ThemeManager
             . "&amp;v=" . $this->vars->theme['version']
             . "' />\n";
 
-        // additional CSS to load?
-        if (file_exists(ROOT . $this->vars->theme['imgdir'] . '/theme.css')) {
+        // Additional CSS to load?
+        if ($this->vars->theme['extra-css-enabled']) {
             $this->template->css .= "<link rel='stylesheet' type='text/css' href='"
                 . $this->vars->full_url . $this->vars->theme['imgdir']
                 . "/theme.css' />\n";
@@ -171,6 +171,9 @@ class ThemeManager
 
         // Cached list of file names.
         $this->vars->theme['file_list'] = $this->getFileList();
+        $this->vars->theme['css-template-enabled'] = in_array('theme-css.php', $this->vars->theme['file_list']);
+        $this->vars->theme['extra-css-enabled'] = in_array('theme.css', $this->vars->theme['file_list']);
+        $this->vars->theme['link-icons-enabled'] = in_array('text-icons.css', $this->vars->theme['file_list']);
     }
 
     /**
@@ -202,6 +205,41 @@ class ThemeManager
     }
 
     /**
+     * Create an HTML element to represent a link using any HiDPI resources in the active theme.
+     *
+     * Resources are expected to be named like reply.gif and reply-2x.jpg to match the logic in makeImgSrc().
+     * When a theme offers the text-icons.css file, no img element and no other resources are used here.
+     *
+     * @since 1.12.00
+     * @param string $url The URL for the link.
+     * @param string $name The resource name, without the extension.
+     * @param string $textContent The translated text for a button or missing image.
+     * @param string $title The title attribute for the link.
+     * @param string $onclick The script for the link's onclick event.
+     */
+    public function makeImgLink(string $url, string $imgName, string $textContent, string $title = '', string $onclick = ''): string
+    {
+        if (! empty($title)) {
+            $title = ' title="' . $title . '"';
+        }
+        if (! empty($onclick)) {
+            $onclick = ' onclick="' . $onclick . '"';
+        }
+
+        if ($this->vars->theme['link-icons-enabled']) {
+            $link = "<a href='$url' class='text-link-icon'$title$onclick>$textContent</a>";
+        } else {
+            $src = $this->makeImgSrc($imgName);
+            if (empty($src)) {
+                $link = "<a href='$url'$onclick>$textContent</a>";
+            } else {
+                $link = "<a href='$url'$title$onclick><img $src border=0 alt='$textContent' /></a>";
+            }
+        }
+        return $link;
+    }
+
+    /**
      * Create HTML attributes to represent any HiDPI image resources in the active theme.
      *
      * Resources are expected to be named like reply.gif and reply-2x.jpg to match the logic here.
@@ -210,6 +248,7 @@ class ThemeManager
      */
     public function makeImgSrc(string $name): string
     {
+        // The file_list for the current them is provided by more_theme_vars() during bootup.
         $resources = $this->getResourcesFromFileList($name, $this->vars->theme['file_list']);
         $baseSearch = $name . '.';
         $hidpiSearch = $name . '-';

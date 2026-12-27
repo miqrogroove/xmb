@@ -137,20 +137,18 @@ if ($action == 'viewforum' || $action == 'viewuser') {
             $render->preparePost($post, $template);
 
             if ('viewuser' == $action) {
-                $template->profile = '';
+                $template->profileLink = '';
             } else {
-                $template->profile = $approve . $delete;
+                $template->profileLink = $approve . $delete;
                 $template->author = $lang['textanonymous'];
-                $template->profilelink = $lang['textanonymous'];
+                $template->usernameLink = $lang['textanonymous'];
                 $post['usesig'] = 'no';
             }
-            $template->site = '';
-            $template->search = '';
-            $template->u2u = '';
-            $template->ip = '';
-            $template->repquote = '';
+            $template->editLink = '';
+            $template->findLink = '';
+            $template->ipLink = '';
             $template->reportlink = '';
-            $template->edit = '';
+            $template->u2uLink = '';
 
             if ($forum['attachstatus'] == 'on') {
                 $attachments = $sql->getAttachmentsByPIDs([(int) $post['pid']], $quarantine);
@@ -208,25 +206,24 @@ if ($action == 'viewforum' || $action == 'viewuser') {
                 $post = array_merge($post, $member);
             }
 
-            $render->preparePost($post, $template);
+            $render->preparePost($post, $template, repliesAllowed: false);
 
             //$template->showtitle = $post['status'];
 
             if ('viewuser' == $action) {
-                $template->profile = '';
+                // TODO: Does this need to be here?
+                $template->profileLink = '';
             } else {
-                $template->profile = $approve . $delete;
+                $template->profileLink = $approve . $delete;
                 $post['author'] = $lang['textanonymous'];
                 $post['usesig'] = 'no';
-                $template->profilelink = $lang['textanonymous'];
+                $template->usernameLink = $lang['textanonymous'];
             }
-            $template->site = '';
-            $template->search = '';
-            $template->u2u = '';
-            $template->ip = '';
-            $template->repquote = '';
+            $template->editLink = '';
+            $template->findLink = '';
+            $template->ipLink = '';
             $template->reportlink = '';
-            $template->edit = '';
+            $template->u2uLink = '';
 
             if ($forum['attachstatus'] == 'on') {
                 $attachments = $sql->getAttachmentsByPIDs([(int) $post['pid']], $quarantine);

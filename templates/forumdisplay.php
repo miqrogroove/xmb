@@ -1,7 +1,10 @@
 <?= $subforums ?>
 <table width="<?= $THEME['tablewidth'] ?>" cellspacing="0" cellpadding="0" align="center">
 <tr>
-<td class="post" align="right">&nbsp;<?= $newtopiclink ?><?= $newpolllink ?></td>
+<td class="post" align="right">
+ <?= $newtopicLink, "\n" ?>
+ <?= $newpollLink, "\n" ?>
+</td>
 </tr>
 </table>
 <table cellspacing="0" cellpadding="0" border="0" width="<?= $THEME['tablewidth'] ?>" align="center" bgcolor="<?= $THEME['bordercolor'] ?>">
@@ -31,7 +34,10 @@
 </table>
 <table width="<?= $THEME['tablewidth'] ?>" cellspacing="0" cellpadding="0" align="center" style="margin-top: 3px">
 <tr>
-<td class="post" align="right">&nbsp;<?= $newtopiclink ?><?= $newpolllink ?></td>
+<td class="post" align="right">
+ <?= $newtopicLink, "\n" ?>
+ <?= $newpollLink, "\n" ?>
+</td>
 </tr>
 </table>
 <br />
