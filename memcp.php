@@ -169,6 +169,17 @@ if ($action == 'profile') {
         $email = $validate->postedVar('newemail', dbescape: false);
 
         if ($email !== $vars->self['email']) {
+            $test = new EmailAddressValidator();
+            $rawemail = getPhpInput('newemail');
+            if (! $test->isValid($rawemail)) {
+                $core->error($lang['bademail']);
+            } elseif (! $core->checkNameRestrictions(rawHTML($email))) {
+                $core->error($lang['emailrestricted']);
+            } elseif (strlen($email) > $vars::EMAIL_ADDR_MAX_LENGTH) {
+                // TODO: E-Mail storage is smaller than otherwise allowed by RFC.
+                $core->error($lang['emailrestricted']);
+            }
+
             if ($SETTINGS['doublee'] == 'off' && false !== strpos($email, "@")) {
                 $sqlEmail = $db->escape($email);
                 $query = $db->query("SELECT COUNT(uid) FROM " . $vars->tablepre . "members WHERE email = '$sqlEmail' AND username != '" . $vars->xmbuser . "'");
@@ -177,16 +188,6 @@ if ($action == 'profile') {
                 if ($count1 != 0) {
                     $core->error($lang['alreadyreg']);
                 }
-            }
-
-            if (! $core->checkNameRestrictions(rawHTML($email))) {
-                $core->error($lang['emailrestricted']);
-            }
-
-            $test = new EmailAddressValidator();
-            $rawemail = getPhpInput('newemail');
-            if (! $test->isValid($rawemail)) {
-                $core->error($lang['bademail']);
             }
         }
         

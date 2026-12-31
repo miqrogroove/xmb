@@ -24,6 +24,7 @@ namespace XMB;
 
 class Variables
 {
+    public const EMAIL_ADDR_MAX_LENGTH = 60; // Size of members.email.
     public const FILENAME_MAX_LENGTH = 120; // Size of attachments.filename.
     public const IP_ADDRESS_MAX_LENGTH = 39; // Size of members.regip and posts.useip.
     public const NONCE_AYS_EXP = 300; // Yes/no prompt expiration, in seconds.

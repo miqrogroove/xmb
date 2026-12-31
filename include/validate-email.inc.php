@@ -27,11 +27,20 @@ use Egulias\EmailValidator\Validation\RFCValidation;
 
 /**
  * Provides abstraction of the 3rd-party library used for email address checking.
+ *
+ * @since 1.9.11.00
  */
 class EmailAddressValidator
 {
-    public function isValid(string $address): bool
+    /**
+     * Check the format of an email address.
+     *
+     * @since 1.10.00
+     */
+    public function isValid(string $address, int $maxLength = 320): bool
     {
+        if (strlen($address) > $maxLength) return false;
+
         $test = new EmailValidator();
         $type = new RFCValidation();
 
