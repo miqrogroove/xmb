@@ -302,14 +302,15 @@ switch ($action) {
                         $self['password2'] = $passMan->hash($newPass);
                     }
 
-                    if (! $core->checkNameRestrictions(rawHTML($self['email']))) {
-                        $softErrors .= $core->softerror($lang['emailrestricted']);
-                    }
-
                     $test = new EmailAddressValidator();
                     $rawemail = getPhpInput('email');
                     if (! $test->isValid($rawemail)) {
                         $softErrors .= $core->softerror($lang['bademail']);
+                    } elseif (! $core->checkNameRestrictions(rawHTML($self['email']))) {
+                        $softErrors .= $core->softerror($lang['emailrestricted']);
+                    } elseif (strlen($self['email']) > $vars::EMAIL_ADDR_MAX_LENGTH) {
+                        // TODO: E-Mail storage is smaller than otherwise allowed by RFC.
+                        $softErrors .= $core->softerror($lang['emailrestricted']);
                     }
 
                     if ($softErrors === '') {
