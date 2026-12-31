@@ -83,16 +83,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -138,7 +138,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -146,7 +146,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "psr/container",
@@ -539,16 +539,16 @@
         },
         {
             "name": "symfony/mailer",
-            "version": "v7.4.26",
+            "version": "v7.4.28",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mailer.git",
-                "reference": "dc460c773aee4ab0160d8cf538b48d70f6931061"
+                "reference": "ba6052d182e9c23fa5c8c810400ce5aae6cb9706"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mailer/zipball/dc460c773aee4ab0160d8cf538b48d70f6931061",
-                "reference": "dc460c773aee4ab0160d8cf538b48d70f6931061",
+                "url": "https://api.github.com/repos/symfony/mailer/zipball/ba6052d182e9c23fa5c8c810400ce5aae6cb9706",
+                "reference": "ba6052d182e9c23fa5c8c810400ce5aae6cb9706",
                 "shasum": ""
             },
             "require": {
@@ -570,6 +570,7 @@
             "require-dev": {
                 "symfony/console": "^6.4|^7.0|^8.0",
                 "symfony/http-client": "^6.4|^7.0|^8.0",
+                "symfony/http-kernel": "^6.4|^7.0|^8.0",
                 "symfony/messenger": "^6.4|^7.0|^8.0",
                 "symfony/twig-bridge": "^6.4|^7.0|^8.0"
             },
@@ -599,7 +600,7 @@
             "description": "Helps sending emails",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/mailer/tree/v7.4.26"
+                "source": "https://github.com/symfony/mailer/tree/v7.4.28"
             },
             "funding": [
                 {
@@ -619,20 +620,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T08:52:42+00:00"
+            "time": "2026-12-29T15:13:15+00:00"
         },
         {
             "name": "symfony/mime",
-            "version": "v7.4.26",
+            "version": "v7.4.28",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mime.git",
-                "reference": "cc64e91dd05703483057b8d7e7d95c209d538065"
+                "reference": "42b5c9f4b3b9467496cfbc7f9b37b7c0b1c3db1b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mime/zipball/cc64e91dd05703483057b8d7e7d95c209d538065",
-                "reference": "cc64e91dd05703483057b8d7e7d95c209d538065",
+                "url": "https://api.github.com/repos/symfony/mime/zipball/42b5c9f4b3b9467496cfbc7f9b37b7c0b1c3db1b",
+                "reference": "42b5c9f4b3b9467496cfbc7f9b37b7c0b1c3db1b",
                 "shasum": ""
             },
             "require": {
@@ -688,7 +689,7 @@
                 "mime-type"
             ],
             "support": {
-                "source": "https://github.com/symfony/mime/tree/v7.4.26"
+                "source": "https://github.com/symfony/mime/tree/v7.4.28"
             },
             "funding": [
                 {
@@ -708,7 +709,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T08:56:23+00:00"
+            "time": "2026-12-28T18:10:38+00:00"
         },
         {
             "name": "symfony/polyfill-intl-idn",
