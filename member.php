@@ -258,7 +258,7 @@ switch ($action) {
 
                     if (! $core->checkUsernameLength($self['username'])) {
                         $softErrors .= $core->softerror($lang['username_length_invalid']);
-                        $self['username'] = substr($self['username'], 0, $vars::USERNAME_MAX_LENGTH);
+                        $self['username'] = shortenToByteLengthOfHTML(getPhpInput('username'), $vars::USERNAME_MAX_LENGTH);
                     } elseif (! $core->usernameValidation(getRawString('username'))) {
                         $softErrors .= $core->softerror($lang['restricted']);
                     }
@@ -306,10 +306,12 @@ switch ($action) {
                     $rawemail = getPhpInput('email');
                     if (! $test->isValid($rawemail)) {
                         $softErrors .= $core->softerror($lang['bademail']);
-                    } elseif (! $core->checkNameRestrictions(rawHTML($self['email']))) {
-                        $softErrors .= $core->softerror($lang['emailrestricted']);
+                        $self['email'] = shortenToByteLengthOfHTML($rawemail, $vars::EMAIL_ADDR_MAX_LENGTH);
                     } elseif (strlen($self['email']) > $vars::EMAIL_ADDR_MAX_LENGTH) {
                         // TODO: E-Mail storage is smaller than otherwise allowed by RFC.
+                        $softErrors .= $core->softerror($lang['emailrestricted']);
+                        $self['email'] = shortenToByteLengthOfHTML($rawemail, $vars::EMAIL_ADDR_MAX_LENGTH);
+                    } elseif (! $core->checkNameRestrictions(rawHTML($self['email']))) {
                         $softErrors .= $core->softerror($lang['emailrestricted']);
                     }
 

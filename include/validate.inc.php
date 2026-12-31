@@ -271,6 +271,46 @@ function adminStripText(string $rawstring): string
 }
 
 /**
+ * Take the raw value, HTML encode it, and make sure it is not too long.
+ *
+ * @since 1.10.10
+ */
+function shortenToByteLengthOfHTML(string $rawstring, int $maxLength): string
+{
+    if (strlen($rawstring) > $maxLength) {
+        $rawstring = substr($rawstring, 0, $maxLength);
+    }
+    $html = htmlEsc($rawstring);
+    $excess = strlen($html) - $maxLength;
+    if ($excess > 0) {
+        // Note the htmlEsc() can expand a string to 6x its original length.
+        $decodedExcess = rawHTML(substr($html, -$excess));
+        $decodedExcessLength = strlen($decodedExcess); // Now we have this many raw characters to remove, at most.
+        $pos = strpos($decodedExcess, ';');
+        if ($pos === false || $pos > 4) {
+            $rawExcessLength = $decodedExcessLength;
+        } else {
+            // There MIGHT be an incomplete reference at the start of the excess.
+            $referenceCandidateEnd = $maxLength + $pos;
+            $referenceCandidateLength = 6;
+            $referenceCandidateStart = max(0, $referenceCandidateEnd - ($referenceCandidateLength - 1));
+            $referenceCandidate = substr($html, $referenceCandidateStart, $referenceCandidateLength);
+            if (strlen(rawHTML($referenceCandidate)) < strlen($referenceCandidate)) {
+                // Yes, we only need to count that reference as one byte.
+                $rawExcessLength = $decodedExcessLength - $pos;
+            } else {
+                // Nope, there was just a random semicolon in the mix.
+                $rawExcessLength = $decodedExcessLength;
+            }
+        }
+        $maxLength = strlen($rawstring) - $rawExcessLength;
+        $html = htmlEsc(substr($rawstring, 0, $maxLength));
+    }
+
+    return $html;
+}
+
+/**
  * Retrieve a gpc integer and sanitize it
  *
  * @since 1.9.8
